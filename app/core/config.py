@@ -1,6 +1,6 @@
 from functools import cache
 from pathlib import Path
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-5.4-mini"
+
+    db_host: str = "localhost"
+    db_port: int = Field(default=3306, ge=1, le=65535)
+    db_user: str = "answerloom"
+    db_password: SecretStr | None = None
+    db_name: str = "answerloom"
 
 
 @cache
