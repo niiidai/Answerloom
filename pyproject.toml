@@ -1,0 +1,14 @@
+[project]
+name = "answerloom"
+version = "0.1.0"
+description = "AI customer support with document retrieval and agent workflows"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "aiomysql>=0.1.1",
+    "cryptography",
+    "fastapi>=0.68.0",
+    "openai>=1.0.0",
+    "pydantic-settings>=2.0.0",
+    "sqlalchemy[asyncio]>=2.0.0",
+    "uvicorn>=0.15.0",
+]
