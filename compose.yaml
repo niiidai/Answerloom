@@ -1,5 +1,4 @@
 name: answerloom
-
 services:
   api:
     build: .
