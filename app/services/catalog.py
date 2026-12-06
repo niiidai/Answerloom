@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,10 +10,7 @@ class ProductMatch:
     category: str
 
 
-async def search_products(
-    session: AsyncSession, query: str | None = None
-) -> list[ProductMatch]:
-    """Find up to 50 catalog products by a literal substring of their name."""
+async def search_products(session: AsyncSession, query: str | None = None) -> list[ProductMatch]:
     term = query.strip() if query else ""
     result = await session.execute(
         text(
