@@ -43,3 +43,6 @@ log/
 # Local development
 .env.local
 .env.*.local 
+
+# Data
+data/
