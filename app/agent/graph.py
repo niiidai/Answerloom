@@ -1,10 +1,12 @@
 from langgraph.graph import END, START, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 from app.agent.state import AgentState, Intent
 from app.core.config import get_settings
 from app.prompts.agent import INTENT_ROUTER_PROMPT
 from app.services.openai_service import generate_reply
+from langchain_core.messages import AIMessage, HumanMessage
 
 
 class IntentDecision(BaseModel):
@@ -13,8 +15,8 @@ class IntentDecision(BaseModel):
 
 
 async def route_intent(state: AgentState) -> dict[str, Intent | str | None]:
-    message = state["message"].strip()
-    if not message:
+    history = to_chat_history(state)
+    if not history:
         raise ValueError("A message is required.")
 
     settings = get_settings()
@@ -27,7 +29,7 @@ async def route_intent(state: AgentState) -> dict[str, Intent | str | None]:
     ) as client:
         response = await client.responses.parse(
             model=settings.openai_model,
-            input=message,
+            input=history,
             instructions=INTENT_ROUTER_PROMPT,
             text_format=IntentDecision,
             store=False,
@@ -39,14 +41,15 @@ async def route_intent(state: AgentState) -> dict[str, Intent | str | None]:
     return {"intent": decision.intent, "clarification": decision.clarification}
 
 
-async def general_chat(state: AgentState) -> dict[str, str]:
-    return {"reply": await generate_reply(state["message"])}
+async def general_chat(state: AgentState) -> dict[str, str | list[AIMessage]]:
+    reply = await generate_reply(to_chat_history(state))
+    return {"reply": reply, "messages": [AIMessage(content=reply)]}
 
 
-def ask_clarifying_question(state: AgentState) -> dict[str, str]:
+def ask_clarifying_question(state: AgentState) -> dict[str, str | list[AIMessage]]:
     question = (state.get("clarification") or "").strip()
-    return {"reply": question or "Could you tell me which product or topic you mean?"}
-
+    reply = question or "Could you tell me which product you mean?"
+    return {"reply": reply, "messages": [AIMessage(content=reply)]}
 
 def run_research(state: AgentState) -> dict[str, str]:
     return {"reply": "This question needs research."}
@@ -54,6 +57,17 @@ def run_research(state: AgentState) -> dict[str, str]:
 
 def select_branch(state: AgentState) -> Intent:
     return state["intent"]
+
+
+def to_chat_history(state: AgentState):
+    return [
+        {
+            "role": "assistant" if isinstance(message, AIMessage) else "user",
+            "content": message.content,
+        }
+        for message in state["messages"]
+        if isinstance(message, (HumanMessage, AIMessage))
+    ]
 
 
 builder = StateGraph(AgentState)
@@ -72,4 +86,4 @@ builder.add_edge("general_chat", END)
 builder.add_edge("ask_clarifying_question", END)
 builder.add_edge("run_research", END)
 
-graph = builder.compile()
+graph = builder.compile(checkpointer=InMemorySaver())
