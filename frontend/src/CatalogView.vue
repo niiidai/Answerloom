@@ -5,7 +5,7 @@ const props = defineProps({
   products: { type: Array, required: true },
   catalogLoading: Boolean,
   catalogError: { type: String, default: '' },
-  firstProductHref: { type: String, default: '' },
+  productHref: { type: Function, required: true },
 })
 const emit = defineEmits(['retry'])
 
@@ -91,10 +91,9 @@ const visibleProducts = computed(() => {
           <div class="product-body">
             <p v-if="product.category" class="category">{{ product.category }}</p>
             <h3>
-              <a v-if="product.product_id === products[0].product_id" class="product-link" :href="firstProductHref">
+              <a class="product-link" :href="productHref(product)">
                 {{ product.name }}
               </a>
-              <template v-else>{{ product.name }}</template>
             </h3>
             <div class="product-facts">
               <div>
