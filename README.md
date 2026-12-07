@@ -82,7 +82,7 @@ The seed selects 20 products by review count and uses product IDs to match image
 If a completed index already exists in `data/review_index/output/`, continue to step 4. For a fresh index:
 
 ```powershell
-uvx --python 3.12 graphrag init --root data/review_index --model gpt-5.4-mini --embedding text-embedding-3-small
+uvx --python 3.12 graphrag==3.3.0 init --root data/review_index --model gpt-5.4-mini --embedding text-embedding-3-small
 ```
 
 Set `GRAPHRAG_API_KEY` in `data/review_index/.env` to your OpenAI API key and use text input. The following command exports two reviews per seeded product from `reviews.csv` into a fresh input directory. It checks both the product ID and name against the catalog and uses the original `ReviewText` field.
@@ -118,10 +118,18 @@ for product_id, rows in reviews.items():
         )
 '@ | uv run --locked python -
 
-uvx --python 3.12 graphrag index --root data/review_index
+uvx --python 3.12 graphrag==3.3.0 index --root data/review_index
 ```
 
-### 4. Start FastAPI and Vue
+### 4. Start the app
+
+```powershell
+docker compose up -d --build
+```
+
+Open [the storefront](http://localhost:8000) or [FastAPI docs](http://localhost:8000/docs). The Vue container serves the storefront and forwards API requests to the FastAPI container over the Compose network. Neo4j uses its existing volume, and FastAPI mounts the prebuilt GraphRAG index from `data/review_index/`. Set the LanceDB path in `settings.yaml` to `output/lancedb` so both Windows and Linux can use it. After a normal shutdown, run `docker compose up -d` to restart.
+
+### Optional development mode
 
 Start FastAPI on the host, where it can access `uvx` and the review index:
 

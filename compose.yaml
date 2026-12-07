@@ -1,5 +1,18 @@
 name: answerloom
 services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+
   api:
     build: .
     environment:
@@ -10,10 +23,13 @@ services:
       DB_USER: "${DB_USER:?Set DB_USER in .env}"
       DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      GRAPHRAG_API_KEY: "${OPENAI_API_KEY:-}"
       OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
       OPENAI_MODEL: "${OPENAI_MODEL:-gpt-5.4-mini}"
-    ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./data/review_index/settings.yaml:/srv/answerloom/data/review_index/settings.yaml:ro
+      - ./data/review_index/prompts:/srv/answerloom/data/review_index/prompts:ro
+      - ./data/review_index/output:/srv/answerloom/data/review_index/output:ro
     depends_on:
       db:
         condition: service_healthy
