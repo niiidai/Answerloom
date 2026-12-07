@@ -17,6 +17,21 @@ _PRODUCT_QUERY = " ".join("""
     ORDER BY product.id
 """.split())
 
+_LIST_PRODUCTS_QUERY = " ".join("""
+    MATCH (product:Product)
+    OPTIONAL MATCH (product)-[:IN_CATEGORY]->(category:Category)
+    RETURN product.id AS product_id, product.name AS name,
+           product.unit_price AS unit_price, product.units_in_stock AS units_in_stock,
+           category.name AS category, product.image_url AS image_url
+    ORDER BY product.id
+""".split())
+
+
+async def list_products() -> list[dict]:
+    """Return the catalog products for the storefront."""
+    return await asyncio.to_thread(_query_catalog, _LIST_PRODUCTS_QUERY, {})
+
+
 async def lookup_product(product: int | str) -> list[dict]:
     """Find catalog records by numeric ID or case-insensitive exact name."""
     if isinstance(product, str):
@@ -30,13 +45,15 @@ async def lookup_product(product: int | str) -> list[dict]:
         "product_id": product if isinstance(product, int) else None,
         "product_name": product.lower() if isinstance(product, str) else None,
     }
-    return await asyncio.to_thread(_query_products, parameters)
+    return await asyncio.to_thread(_query_catalog, _PRODUCT_QUERY, parameters)
 
-def _query_products(parameters: dict[str, int | str | None]) -> list[dict]:
+def _query_catalog(
+    statement: str, parameters: dict[str, int | str | None]
+) -> list[dict]:
     base_url = get_settings().neo4j_http_url.rstrip("/")
     request = Request(
         f"{base_url}/db/neo4j/query/v2",
-        data=json.dumps({"statement": _PRODUCT_QUERY, "parameters": parameters}).encode(),
+        data=json.dumps({"statement": statement, "parameters": parameters}).encode(),
         headers={"Content-Type": "application/json", "Accept": "application/json"},
         method="POST",
     )

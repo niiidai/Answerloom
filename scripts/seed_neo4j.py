@@ -24,6 +24,10 @@ def build_seed() -> str:
     if len({row["ProductID"] for row in products}) != PRODUCT_LIMIT:
         raise ValueError("Expected 20 distinct products.")
 
+    image_filename = "products-with-images.csv"
+    image_rows = read_rows(image_filename) if (DATA_DIR / image_filename).is_file() else []
+    images = {row["ProductID"]: row for row in image_rows}
+
     rows = [
         [
             int(row["ProductID"]), row["ProductName"],
@@ -31,6 +35,8 @@ def build_seed() -> str:
             int(row["CategoryID"]), row["CategoryName"],
             row["QuantityPerUnit"], int(row["UnitsInStock"]),
             row["UnitPrice"], row["Discontinued"] == "1",
+            images.get(row["ProductID"], {}).get("ImageURL") or None,
+            images.get(row["ProductID"], {}).get("ImageSourcePage") or None,
         ]
         for row in products
     ]
@@ -42,7 +48,9 @@ def build_seed() -> str:
         UNWIND {json.dumps(rows, ensure_ascii=False)} AS row
         MERGE (p:Product {{id: row[0]}})
         SET p.name = row[1], p.quantity_per_unit = row[6], p.units_in_stock = row[7],
-            p.unit_price = toFloat(row[8]), p.discontinued = row[9]
+            p.unit_price = toFloat(row[8]), p.discontinued = row[9],
+    p.image_url = coalesce(row[10], p.image_url),
+    p.image_source_page = coalesce(row[11], p.image_source_page)
         MERGE (s:Supplier {{id: row[2]}})
         SET s.name = row[3]
         MERGE (c:Category {{id: row[4]}})
