@@ -36,21 +36,21 @@ def build_seed() -> str:
     ]
     # JSON arrays and scalar literals are valid Cypher list expressions.
     return f"""
-CREATE CONSTRAINT product_id IF NOT EXISTS FOR (p:Product) REQUIRE p.id IS UNIQUE;
-CREATE CONSTRAINT supplier_id IF NOT EXISTS FOR (s:Supplier) REQUIRE s.id IS UNIQUE;
-CREATE CONSTRAINT category_id IF NOT EXISTS FOR (c:Category) REQUIRE c.id IS UNIQUE;
-UNWIND {json.dumps(rows, ensure_ascii=False)} AS row
-MERGE (p:Product {{id: row[0]}})
-SET p.name = row[1], p.quantity_per_unit = row[6], p.units_in_stock = row[7],
-    p.unit_price = toFloat(row[8]), p.discontinued = row[9]
-MERGE (s:Supplier {{id: row[2]}})
-SET s.name = row[3]
-MERGE (c:Category {{id: row[4]}})
-SET c.name = row[5]
-MERGE (s)-[:SUPPLIES]->(p)
-MERGE (p)-[:IN_CATEGORY]->(c)
-RETURN count(p) AS products_imported;
-""".strip()
+        CREATE CONSTRAINT product_id IF NOT EXISTS FOR (p:Product) REQUIRE p.id IS UNIQUE;
+        CREATE CONSTRAINT supplier_id IF NOT EXISTS FOR (s:Supplier) REQUIRE s.id IS UNIQUE;
+        CREATE CONSTRAINT category_id IF NOT EXISTS FOR (c:Category) REQUIRE c.id IS UNIQUE;
+        UNWIND {json.dumps(rows, ensure_ascii=False)} AS row
+        MERGE (p:Product {{id: row[0]}})
+        SET p.name = row[1], p.quantity_per_unit = row[6], p.units_in_stock = row[7],
+            p.unit_price = toFloat(row[8]), p.discontinued = row[9]
+        MERGE (s:Supplier {{id: row[2]}})
+        SET s.name = row[3]
+        MERGE (c:Category {{id: row[4]}})
+        SET c.name = row[5]
+        MERGE (s)-[:SUPPLIES]->(p)
+        MERGE (p)-[:IN_CATEGORY]->(c)
+        RETURN count(p) AS products_imported;
+        """.strip()
 
 
 if __name__ == "__main__":
