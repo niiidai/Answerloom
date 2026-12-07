@@ -19,9 +19,11 @@ async def lookup_reviews(task: ResearchLookup) -> str:
         label = f"product ID {product}" if isinstance(product, int) else product
         query = f"{query}\nUse indexed reviews for {label} only."
 
+    executable = os.getenv("GRAPHRAG_EXECUTABLE")
+    command = [executable] if executable else ["uvx", "--python", "3.12", "graphrag==3.3.0"]
     try:
         process = await asyncio.create_subprocess_exec(
-            "uvx", "--python", "3.12", "graphrag", "query",
+            *command, "query",
             "--root", str(_REVIEW_INDEX), "--method", "local", "--", query,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
@@ -29,7 +31,7 @@ async def lookup_reviews(task: ResearchLookup) -> str:
             start_new_session=os.name != "nt",
         )
     except FileNotFoundError as exc:
-        raise RuntimeError("Install uv and run the review lookup where uvx is available.") from exc
+        raise RuntimeError("Install GraphRAG or make uvx available before searching reviews.") from exc
 
     try:
         stdout, _ = await asyncio.wait_for(process.communicate(), _TIMEOUT_SECONDS)

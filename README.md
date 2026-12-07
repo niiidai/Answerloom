@@ -44,7 +44,19 @@ flowchart TD
 
 ## Run locally
 
-Use **Python 3.12**, **uv**, **Node.js 24**, and **Docker Desktop**. Run the following commands from the repository root in PowerShell unless noted otherwise.
+Run the commands below from the repository root in PowerShell with **Docker Desktop** running.
+
+### Restart an existing setup
+
+If you already seeded Neo4j and built the review index, run:
+
+```powershell
+docker compose up -d --wait
+```
+
+Open [the storefront](http://localhost:8000). Use `docker compose down` to stop the stack. A normal shutdown preserves the Neo4j volume and the local GraphRAG index. Compose reuses them on startup. Seeding and indexing are separate commands, and in-memory chat history resets when FastAPI stops.
+
+For a first-time setup, follow steps 1–4. The seed and index commands use **Python 3.12** and **uv** on the host. Docker builds the frontend with Node.js.
 
 ### 1. Configure the API and start Neo4j
 
@@ -84,10 +96,11 @@ The seed selects 20 products by review count and uses product IDs to match image
 If a completed index already exists in `data/review_index/output/`, continue to step 4. For a fresh index:
 
 ```powershell
-uvx --python 3.12 graphrag init --root data/review_index --model gpt-5.4-mini --embedding text-embedding-3-small
+New-Item -ItemType Directory -Force data/review_index | Out-Null
+uvx --python 3.12 graphrag==3.3.0 init --root data/review_index --model gpt-5.4-mini --embedding text-embedding-3-small
 ```
 
-Set `GRAPHRAG_API_KEY` in `data/review_index/.env` to your OpenAI API key and use text input. The following command exports two reviews per seeded product from `reviews.csv` into a fresh input directory. It checks both the product ID and name against the catalog and uses the original `ReviewText` field.
+Set `GRAPHRAG_API_KEY` in `data/review_index/.env` to your OpenAI API key and use text input. Set the LanceDB path in `settings.yaml` to `output/lancedb` for use on Windows and Linux. The following command exports two reviews per seeded product from `reviews.csv` into a fresh input directory. It checks both the product ID and name against the catalog and uses the original `ReviewText` field.
 
 ```powershell
 @'
@@ -120,10 +133,18 @@ for product_id, rows in reviews.items():
         )
 '@ | uv run --locked python -
 
-uvx --python 3.12 graphrag index --root data/review_index
+uvx --python 3.12 graphrag==3.3.0 index --root data/review_index
 ```
 
-### 4. Start FastAPI and Vue
+### 4. Start the app
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Open [the storefront](http://localhost:8000) or [FastAPI docs](http://localhost:8000/docs). The Vue container serves the storefront and forwards API requests to the FastAPI container over the Compose network. Neo4j uses its existing volume, and FastAPI mounts the prebuilt GraphRAG index from `data/review_index/`. Run the build command again after changing application code.
+
+### Optional development mode
 
 Start FastAPI on the host, where it can access `uvx` and the review index:
 
@@ -131,7 +152,7 @@ Start FastAPI on the host, where it can access `uvx` and the review index:
 uv run --locked uvicorn app.main:app --port 8010
 ```
 
-In a second terminal, from the project root:
+With **Node.js 24** installed, use a second terminal from the project root:
 
 ```powershell
 cd frontend
