@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from app.agent.research.graph import build_research_graph, lookup_neo4j
 from app.agent.state import AgentState, Intent
 from app.core.config import get_settings
+from app.core.timing import log_duration
 from app.prompts.agent import INTENT_ROUTER_PROMPT
 from app.services.graphrag_service import lookup_reviews
 from app.services.openai_service import generate_reply
@@ -25,17 +26,18 @@ async def route_intent(state: AgentState) -> dict[str, Intent | str | None]:
     if settings.openai_api_key is None:
         raise RuntimeError("Set OPENAI_API_KEY before running the agent.")
 
-    async with AsyncOpenAI(
-        api_key=settings.openai_api_key.get_secret_value(),
-        base_url=settings.openai_base_url,
-    ) as client:
-        response = await client.responses.parse(
-            model=settings.openai_model,
-            input=history,
-            instructions=INTENT_ROUTER_PROMPT,
-            text_format=IntentDecision,
-            store=False,
-        )
+    with log_duration("intent_router"):
+        async with AsyncOpenAI(
+            api_key=settings.openai_api_key.get_secret_value(),
+            base_url=settings.openai_base_url,
+        ) as client:
+            response = await client.responses.parse(
+                model=settings.openai_model,
+                input=history,
+                instructions=INTENT_ROUTER_PROMPT,
+                text_format=IntentDecision,
+                store=False,
+            )
 
     decision = response.output_parsed
     if decision is None:
