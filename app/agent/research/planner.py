@@ -4,6 +4,7 @@ from openai import AsyncOpenAI
 from pydantic import BaseModel
 from app.agent.research.state import ResearchState, ResearchTask
 from app.core.config import get_settings
+from app.core.timing import log_duration
 from app.prompts.research import RESEARCH_PLANNER_PROMPT
 
 
@@ -34,17 +35,18 @@ async def plan_research(state: ResearchState) -> dict[str, list[ResearchTask]]:
     if settings.openai_api_key is None:
         raise RuntimeError("Set OPENAI_API_KEY before running the research planner.")
 
-    async with AsyncOpenAI(
-        api_key=settings.openai_api_key.get_secret_value(),
-        base_url=settings.openai_base_url,
-    ) as client:
-        response = await client.responses.parse(
-            model=settings.openai_model,
-            input=history,
-            instructions=RESEARCH_PLANNER_PROMPT,
-            text_format=ResearchPlan,
-            store=False,
-        )
+    with log_duration("research_planner"):
+        async with AsyncOpenAI(
+            api_key=settings.openai_api_key.get_secret_value(),
+            base_url=settings.openai_base_url,
+        ) as client:
+            response = await client.responses.parse(
+                model=settings.openai_model,
+                input=history,
+                instructions=RESEARCH_PLANNER_PROMPT,
+                text_format=ResearchPlan,
+                store=False,
+            )
 
     plan = response.output_parsed
     if plan is None or not 1 <= len(plan.tasks) <= 2:

@@ -3,6 +3,7 @@ from app.agent.graph import graph
 from typing import Annotated
 from pydantic import BaseModel, StringConstraints
 from app.agent.state import Intent
+from app.core.timing import log_duration
 from uuid import uuid4
 from fastapi import APIRouter
 
@@ -24,11 +25,12 @@ class AgentResponse(BaseModel):
 async def query_agent(request: AgentRequest) -> AgentResponse:
     thread_id = request.thread_id or str(uuid4())
     
-    result  = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": request.message}]},
-        config={"configurable": {"thread_id": thread_id}},
-    )
-    
+    with log_duration("agent_request"):
+        result = await graph.ainvoke(
+            {"messages": [{"role": "user", "content": request.message}]},
+            config={"configurable": {"thread_id": thread_id}},
+        )
+
     return AgentResponse(
         thread_id=thread_id,
         reply=result["reply"],

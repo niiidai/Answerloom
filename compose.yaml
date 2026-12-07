@@ -3,6 +3,7 @@ services:
   api:
     build: .
     environment:
+      NEO4J_HTTP_URL: http://neo4j:7474
       DB_HOST: db
       DB_PORT: "3306"
       DB_NAME: "${DB_NAME:?Set DB_NAME in .env}"
@@ -15,6 +16,8 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
       db:
+        condition: service_healthy
+      neo4j:
         condition: service_healthy
     healthcheck:
       test:
@@ -46,5 +49,24 @@ services:
       retries: 12
       start_period: 30s
 
+  neo4j:
+    image: neo4j:5.26.34
+    environment:
+      NEO4J_AUTH: "none"
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD", "cypher-shell", "RETURN 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
 volumes:
   mysql-data:
+  neo4j-data:
+    external: true
+    name: answerloom-neo4j-data
