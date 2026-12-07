@@ -112,16 +112,14 @@ onMounted(loadCatalog)
   <header class="topbar">
     <div class="shell topbar-content">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">H</span>HappySmartHome</a>
-      <a class="catalog-link" href="#catalog">Browse products <span aria-hidden="true">↓</span></a>
     </div>
   </header>
 
   <main class="shell">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-label">Smart home catalog</p>
-        <h1 id="hero-title">Find the right<br />smart home gear.</h1>
-        <p class="hero-description">Browse products, then ask about stock, suppliers, or what customers say.</p>
+        <h1 id="hero-title">Smarter Gear. <br>Smarter Living.</h1>
+        <p></p>
         <a class="hero-action" href="#catalog">Explore catalog <span aria-hidden="true">↓</span></a>
       </div>
       <dl v-if="products.length" class="hero-stats">
@@ -204,7 +202,7 @@ onMounted(loadCatalog)
 
       <div ref="transcript" class="transcript" role="log" aria-label="Conversation">
         <p v-if="!conversation.messages.length" class="chat-intro">
-          Ask about stock, suppliers, or reviews. Include a product name or ID to get started.
+          Ask about product availability, suppliers, reviews, or anything else on your mind. Include a product name or ID for more personalized answers.
         </p>
         <div v-for="(message, index) in conversation.messages" :key="index" :class="['message', message.role]">
           <span class="sr-only">{{ message.role === 'user' ? 'You: ' : 'HappySmartHome: ' }}</span>{{ message.text }}
