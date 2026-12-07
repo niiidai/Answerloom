@@ -9,10 +9,8 @@ import { responseJson } from './api.js'
 const products = ref([])
 const currentHash = ref(window.location.hash)
 const detailRoute = computed(() => currentHash.value.startsWith('#/products/'))
-const firstProduct = computed(() => products.value[0])
-const firstProductHref = computed(() => firstProduct.value ? productUrl(firstProduct.value) : '')
 const detailProduct = computed(() =>
-  currentHash.value === firstProductHref.value ? firstProduct.value : null,
+  products.value.find((product) => productUrl(product) === currentHash.value),
 )
 const catalogLoading = ref(true)
 const catalogError = ref('')
@@ -70,7 +68,7 @@ onUnmounted(() => window.removeEventListener('hashchange', updateRoute))
     :products="products"
     :catalog-loading="catalogLoading"
     :catalog-error="catalogError"
-    :first-product-href="firstProductHref"
+    :product-href="productUrl"
     @retry="loadCatalog"
   />
   <ChatWidget />
