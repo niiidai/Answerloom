@@ -2,16 +2,12 @@ import asyncio
 import os
 import signal
 from pathlib import Path
-
 from app.agent.research.state import ResearchLookup
-
 
 _REVIEW_INDEX = Path(__file__).resolve().parents[2] / "data" / "review_index"
 _TIMEOUT_SECONDS = 75
 
-
 async def lookup_reviews(task: ResearchLookup) -> str:
-    """Search the prebuilt review index and return evidence for synthesis."""
     query = task["query"].strip()
     if not query:
         raise ValueError("A review search query is required.")
@@ -51,7 +47,6 @@ async def lookup_reviews(task: ResearchLookup) -> str:
     if not evidence:
         raise RuntimeError("GraphRAG returned no review evidence.")
     return evidence
-
 
 async def _stop_query(process: asyncio.subprocess.Process) -> None:
     # uvx launches GraphRAG as a child, so stop the whole process tree.

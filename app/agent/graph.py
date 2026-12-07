@@ -2,9 +2,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.checkpoint.memory import InMemorySaver
 from openai import AsyncOpenAI
 from pydantic import BaseModel
+from app.agent.research.graph import build_research_graph, lookup_neo4j
 from app.agent.state import AgentState, Intent
 from app.core.config import get_settings
 from app.prompts.agent import INTENT_ROUTER_PROMPT
+from app.services.graphrag_service import lookup_reviews
 from app.services.openai_service import generate_reply
 from langchain_core.messages import AIMessage, HumanMessage
 
@@ -51,8 +53,14 @@ def ask_clarifying_question(state: AgentState) -> dict[str, str | list[AIMessage
     reply = question or "Could you tell me which product you mean?"
     return {"reply": reply, "messages": [AIMessage(content=reply)]}
 
-def run_research(state: AgentState) -> dict[str, str]:
-    return {"reply": "This question needs research."}
+
+research_graph = build_research_graph(lookup_neo4j, lookup_reviews)
+
+
+async def run_research(state: AgentState) -> dict[str, str | list[AIMessage]]:
+    result = await research_graph.ainvoke({"messages": state["messages"]})
+    reply = result["reply"]
+    return {"reply": reply, "messages": [AIMessage(content=reply)]}
 
 
 def select_branch(state: AgentState) -> Intent:
