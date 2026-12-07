@@ -12,6 +12,7 @@ class ProductSummary(BaseModel):
     units_in_stock: int
     category: str | None
     image_url: str | None
+    quantity_per_unit: str | None
 
 
 @router.get("/products", response_model=list[ProductSummary])

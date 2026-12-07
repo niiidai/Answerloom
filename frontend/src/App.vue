@@ -177,7 +177,10 @@ onMounted(loadCatalog)
             <p v-if="product.category" class="category">{{ product.category }}</p>
             <h3>{{ product.name }}</h3>
             <div class="product-facts">
-              <strong>{{ money.format(product.unit_price) }}</strong>
+              <div>
+                <strong>{{ money.format(product.unit_price) }}</strong>
+                <span v-if="product.quantity_per_unit" class="pack-size">{{ product.quantity_per_unit }}</span>
+              </div>
               <span>{{ product.units_in_stock > 0 ? `${product.units_in_stock} in stock` : 'Out of stock' }}</span>
             </div>
           </div>
@@ -196,7 +199,7 @@ onMounted(loadCatalog)
       @keydown.esc.stop="closeChat"
     >
       <header class="chat-header">
-        <h2 id="chat-title">HappySmartHome Chat</h2>
+        <h2 id="chat-title">HappySmartHome Agent</h2>
         <button class="close-button" type="button" aria-label="Close chat" @click="closeChat">&times;</button>
       </header>
 
@@ -207,7 +210,7 @@ onMounted(loadCatalog)
         <div v-for="(message, index) in conversation.messages" :key="index" :class="['message', message.role]">
           <span class="sr-only">{{ message.role === 'user' ? 'You: ' : 'HappySmartHome: ' }}</span>{{ message.text }}
         </div>
-        <p v-if="conversation.pending" class="chat-status" role="status"><span aria-hidden="true"></span>Looking up your answer&hellip;</p>
+        <p v-if="conversation.pending" class="chat-status" role="status"><span aria-hidden="true"></span>Looking up your answer (it might take up to 30 seconds)&hellip;</p>
       </div>
 
       <form class="chat-form" @submit.prevent="sendQuestion()">

@@ -22,7 +22,8 @@ _LIST_PRODUCTS_QUERY = " ".join("""
     OPTIONAL MATCH (product)-[:IN_CATEGORY]->(category:Category)
     RETURN product.id AS product_id, product.name AS name,
            product.unit_price AS unit_price, product.units_in_stock AS units_in_stock,
-           category.name AS category, product.image_url AS image_url
+           category.name AS category, product.image_url AS image_url,
+           product.quantity_per_unit AS quantity_per_unit
     ORDER BY product.id
 """.split())
 

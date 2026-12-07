@@ -9,6 +9,30 @@ from pathlib import Path
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "data"
 PRODUCT_LIMIT = 20
 
+# Demo prices in USD for the listed sellable unit or pack.
+DEMO_PRICES = {
+    1: 149.99,     # Philips Hue smart lock with accessories
+    9: 149.94,     # Philips Hue streaming device, 6-pack
+    17: 59.99,     # Honeywell Home streaming bundle
+    18: 179.99,    # Arlo smart lock replacement unit
+    21: 1199.94,   # Philips Hue robot vacuum, 6-pack
+    23: 139.98,    # LG smart doorbell, 2-pack
+    24: 249.99,    # Ring robot vacuum starter kit
+    26: 479.94,    # Philips Hue air purifier, 6-pack
+    32: 159.98,    # LG home hub, 2-pack
+    33: 129.99,    # Arlo smart thermostat
+    39: 14.99,     # Eufy smart plug replacement unit
+    48: 149.99,    # Samsung SmartThings air purifier with accessories
+    49: 49.99,     # GE Appliances smart speaker
+    51: 119.99,    # Google Nest thermostat bundle
+    57: 29.98,     # Eufy smart plug, 2-pack
+    66: 239.98,    # Apple Home smart display, 2-pack
+    74: 1499.94,   # Ecobee smart TV, 6-pack
+    85: 239.97,    # Wyze smart thermostat, 3-pack
+    91: 89.97,     # Ring smart lighting, 3-pack
+    94: 199.99,    # GE Appliances robot vacuum
+}
+
 
 def read_rows(filename: str) -> list[dict[str, str]]:
     with (DATA_DIR / filename).open(encoding="utf-8-sig", newline="") as file:
@@ -34,7 +58,7 @@ def build_seed() -> str:
             int(row["SupplierID"]), row["SupplierName"],
             int(row["CategoryID"]), row["CategoryName"],
             row["QuantityPerUnit"], int(row["UnitsInStock"]),
-            row["UnitPrice"], row["Discontinued"] == "1",
+            DEMO_PRICES.get(int(row["ProductID"]), row["UnitPrice"]), row["Discontinued"] == "1",
             images.get(row["ProductID"], {}).get("ImageURL") or None,
             images.get(row["ProductID"], {}).get("ImageSourcePage") or None,
         ]
