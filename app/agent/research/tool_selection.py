@@ -10,7 +10,11 @@ SOURCE_BY_TASK_KIND: dict[str, ResearchSource] = {
 def select_tools(state: ResearchState) -> dict[str, list[ResearchLookup]]:
 
     lookups: list[ResearchLookup] = [
-        {"source": SOURCE_BY_TASK_KIND[task["kind"]], "query": task["query"]}
+        {
+            "source": SOURCE_BY_TASK_KIND[task["kind"]],
+            "query": task["query"],
+            "product": task["product"],
+        }
         for task in state["tasks"]
     ]
 

@@ -8,6 +8,7 @@ ResearchSource = Literal["neo4j", "graphrag"]
 class ResearchLookup(TypedDict):
     source: ResearchSource
     query: str
+    product: int | str | None
 
 
 class ResearchEvidence(TypedDict):
@@ -18,6 +19,7 @@ class ResearchEvidence(TypedDict):
 class ResearchTask(TypedDict):
     kind: Literal["catalog_fact", "review_evidence"]
     query: str
+    product: int | str | None
 
 
 class ResearchState(TypedDict):

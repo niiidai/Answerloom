@@ -6,16 +6,29 @@ from langgraph.types import Send
 from app.agent.research.planner import plan_research
 from app.agent.research.state import ResearchLookup, ResearchSource, ResearchState
 from app.agent.research.tool_selection import select_tools
+from app.services.knowledge_graph import lookup_product
 from app.services.openai_service import generate_reply
 
-Lookup = Callable[[str], Awaitable[str]]
+Lookup = Callable[[ResearchLookup], Awaitable[str]]
+
+
+async def lookup_neo4j(task: ResearchLookup) -> str:
+    product = task["product"]
+    if product is None:
+        return "A product ID or full name is needed to search the catalog."
+
+    records = await lookup_product(product)
+    if not records:
+        return "No matching product was found in the Neo4j catalog."
+
+    return json.dumps(records, ensure_ascii=False)
 
 def dispatch_lookups(state: ResearchState) -> list[Send]:
     return [Send(lookup["source"], lookup) for lookup in state["lookups"]]
 
 def lookup_node(source: ResearchSource, lookup: Lookup):
     async def run(task: ResearchLookup) -> dict:
-        content = await lookup(task["query"])
+        content = await lookup(task)
         return {"evidence": [{"source": source, "content": content}]}
 
     return run

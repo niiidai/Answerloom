@@ -10,6 +10,7 @@ from app.prompts.research import RESEARCH_PLANNER_PROMPT
 class PlannedTask(BaseModel):
     kind: Literal["catalog_fact", "review_evidence"]
     query: str
+    product: int | str | None
 
 
 class ResearchPlan(BaseModel):
@@ -50,7 +51,8 @@ async def plan_research(state: ResearchState) -> dict[str, list[ResearchTask]]:
         raise RuntimeError("The research planner must return one or two tasks.")
 
     tasks = [
-        ResearchTask(kind=task.kind, query=task.query.strip()) for task in plan.tasks
+        ResearchTask(kind=task.kind, query=task.query.strip(), product=task.product)
+        for task in plan.tasks
     ]
     if any(not task["query"] for task in tasks):
         raise RuntimeError("Each research task must include a query.")

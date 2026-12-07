@@ -1,7 +1,9 @@
 RESEARCH_PLANNER_PROMPT = """
 Plan the research needed to answer the latest user message.
 Use earlier turns to resolve references like "it" or "this doorbell".
-Preserve the product name or ID when the conversation provides it.
+For each task, set product to the numeric product ID if the conversation gives
+one, or to the full product name if known. Set product to null when you cannot
+identify it. Do not invent a product ID or name.
 
 Return one or two tasks:
 - catalog_fact: Find structured facts such as the supplier, category, or specs.
