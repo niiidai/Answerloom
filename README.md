@@ -2,6 +2,8 @@
 
 Answerloom is an AI shopping assistant for **HappySmartHome**, a Vue storefront for smart-home products. Neo4j serves the product catalog and Microsoft GraphRAG searches customer reviews.
 
+<img width="1813" height="1807" alt="Screenshot 2026-12-06 231055" src="https://github.com/user-attachments/assets/755ff58d-b247-4b5b-8bfa-da9b0083fb3e" />
+
 ## Agent architecture
 
 ```mermaid
