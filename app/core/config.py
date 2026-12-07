@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     db_password: SecretStr | None = None
     db_name: str = "answerloom"
 
+    neo4j_http_url: str = "http://127.0.0.1:7474"
+
 
 @cache
 def get_settings() -> Settings:
