@@ -1,9 +1,7 @@
 from typing import Literal
-
 from langchain_core.messages import AIMessage, HumanMessage
 from openai import AsyncOpenAI
 from pydantic import BaseModel
-
 from app.agent.research.state import ResearchState, ResearchTask
 from app.core.config import get_settings
 from app.prompts.research import RESEARCH_PLANNER_PROMPT
@@ -27,6 +25,7 @@ async def plan_research(state: ResearchState) -> dict[str, list[ResearchTask]]:
         for message in state["messages"]
         if isinstance(message, (HumanMessage, AIMessage))
     ]
+
     if not any(message["role"] == "user" for message in history):
         raise ValueError("A user message is required to plan research.")
 
