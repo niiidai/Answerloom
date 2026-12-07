@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
 const products = ref([])
@@ -7,9 +7,10 @@ const catalogError = ref('')
 const search = ref('')
 const category = ref('')
 const failedImages = reactive(new Set())
-const conversations = reactive(new Map())
-const selected = ref(null)
-const dialog = ref(null)
+const conversation = reactive({ messages: [], threadId: null, pending: false, error: '' })
+const chatOpen = ref(false)
+const chatLauncher = ref(null)
+const chatInput = ref(null)
 const transcript = ref(null)
 const question = ref('')
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -26,8 +27,6 @@ const visibleProducts = computed(() => {
       .some((value) => value?.toLowerCase().includes(term))),
   )
 })
-
-const conversation = computed(() => conversations.get(selected.value?.product_id))
 
 async function responseJson(response) {
   if (!response.ok) {
@@ -48,13 +47,20 @@ async function loadCatalog() {
   }
 }
 
-function openChat(product) {
-  selected.value = product
-  question.value = ''
-  if (!conversations.has(product.product_id)) {
-    conversations.set(product.product_id, { messages: [], threadId: null, pending: false, error: '' })
-  }
-  dialog.value.showModal()
+async function openChat() {
+  chatOpen.value = true
+  await scrollChat()
+  chatInput.value?.focus()
+}
+
+async function closeChat() {
+  chatOpen.value = false
+  await nextTick()
+  chatLauncher.value?.focus()
+}
+
+function toggleChat() {
+  return chatOpen.value ? closeChat() : openChat()
 }
 
 async function scrollChat() {
@@ -65,15 +71,15 @@ async function scrollChat() {
 }
 
 async function sendQuestion(text = question.value) {
-  const product = selected.value
-  const chat = conversation.value
+  const chat = conversation
   const message = text.trim()
-  if (!product || !chat || chat.pending || !message) return
+  if (chat.pending || !message) return
 
   question.value = ''
   chat.error = ''
   chat.pending = true
   chat.messages.push({ role: 'user', text: message })
+  void nextTick(() => chatInput.value?.focus())
   void scrollChat()
 
   try {
@@ -81,7 +87,7 @@ async function sendQuestion(text = question.value) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        message: `Selected product: ${product.name} (product ID ${product.product_id}).\nQuestion: ${message}`,
+        message,
         thread_id: chat.threadId,
       }),
     }))
@@ -89,8 +95,8 @@ async function sendQuestion(text = question.value) {
     chat.threadId = result.thread_id
     chat.messages.push({ role: 'assistant', text: result.reply })
   } catch {
-    chat.error = 'Answerloom could not finish that request. Try sending your question again.'
-    if (selected.value?.product_id === product.product_id && !question.value) {
+    chat.error = 'HappySmartHome could not finish that request. Try sending your question again.'
+    if (!question.value) {
       question.value = message
     }
   } finally {
@@ -105,7 +111,7 @@ onMounted(loadCatalog)
 <template>
   <header class="topbar">
     <div class="shell topbar-content">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">A</span>Answerloom</a>
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">H</span>HappySmartHome</a>
       <a class="catalog-link" href="#catalog">Browse products <span aria-hidden="true">↓</span></a>
     </div>
   </header>
@@ -176,48 +182,56 @@ onMounted(loadCatalog)
               <strong>{{ money.format(product.unit_price) }}</strong>
               <span>{{ product.units_in_stock > 0 ? `${product.units_in_stock} in stock` : 'Out of stock' }}</span>
             </div>
-            <button class="product-action" type="button" @click="openChat(product)">
-              Ask about this product <span aria-hidden="true">↗</span>
-            </button>
           </div>
         </article>
       </div>
     </section>
   </main>
 
-  <dialog ref="dialog" class="chat-dialog" aria-labelledby="chat-title">
-    <template v-if="selected && conversation">
+  <div class="chat-widget">
+    <section
+      id="support-chat"
+      v-show="chatOpen"
+      class="chat-panel"
+      role="dialog"
+      aria-labelledby="chat-title"
+      @keydown.esc.stop="closeChat"
+    >
       <header class="chat-header">
-        <div>
-          <p class="category">Product assistant</p>
-          <h2 id="chat-title">{{ selected.name }}</h2>
-          <p class="product-id">Product {{ selected.product_id }}</p>
-        </div>
-        <form method="dialog">
-          <button class="close-button" type="submit" aria-label="Close product chat">×</button>
-        </form>
+        <h2 id="chat-title">HappySmartHome Chat</h2>
+        <button class="close-button" type="button" aria-label="Close chat" @click="closeChat">&times;</button>
       </header>
 
       <div ref="transcript" class="transcript" role="log" aria-label="Conversation">
-        <div v-if="!conversation.messages.length" class="chat-starters">
-          <p>What would you like to know?</p>
-          <button type="button" @click="sendQuestion('Who supplies this product?')">Who supplies it?</button>
-          <button type="button" @click="sendQuestion('What do reviewers say about this product?')">What do reviewers say?</button>
-        </div>
+        <p v-if="!conversation.messages.length" class="chat-intro">
+          Ask about stock, suppliers, or reviews. Include a product name or ID to get started.
+        </p>
         <div v-for="(message, index) in conversation.messages" :key="index" :class="['message', message.role]">
-          <span class="sr-only">{{ message.role === 'user' ? 'You: ' : 'Answerloom: ' }}</span>{{ message.text }}
+          <span class="sr-only">{{ message.role === 'user' ? 'You: ' : 'HappySmartHome: ' }}</span>{{ message.text }}
         </div>
-        <p v-if="conversation.pending" class="chat-status" role="status"><span aria-hidden="true"></span>Looking up your answer…</p>
+        <p v-if="conversation.pending" class="chat-status" role="status"><span aria-hidden="true"></span>Looking up your answer&hellip;</p>
       </div>
 
       <form class="chat-form" @submit.prevent="sendQuestion()">
         <p v-if="conversation.error" class="chat-error" role="alert">{{ conversation.error }}</p>
         <div class="chat-input-row">
           <label class="sr-only" for="question">Your question</label>
-          <input id="question" v-model="question" autocomplete="off" placeholder="Ask about this product" />
+          <input id="question" ref="chatInput" v-model="question" autocomplete="off" placeholder="Ask a question" />
           <button type="submit" :disabled="!question.trim() || conversation.pending">Send</button>
         </div>
       </form>
-    </template>
-  </dialog>
+    </section>
+
+    <button
+      ref="chatLauncher"
+      class="chat-launcher"
+      type="button"
+      aria-controls="support-chat"
+      :aria-expanded="chatOpen"
+      @click="toggleChat"
+    >
+      <span class="chat-icon" aria-hidden="true"></span>
+      Chat
+    </button>
+  </div>
 </template>
